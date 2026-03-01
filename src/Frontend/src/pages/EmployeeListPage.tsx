@@ -124,6 +124,7 @@ export default function EmployeesListPage() {
           display: 'flex',
           justifyContent: 'space-between',
           margin: '1rem 0',
+          gap: '1rem',
         }}
         >
         <div
