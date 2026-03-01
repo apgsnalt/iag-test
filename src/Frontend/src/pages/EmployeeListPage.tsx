@@ -15,6 +15,7 @@ import {
   tableCellClasses,
   tableSortLabelClasses,
 } from "@mui/material";
+import { js2xml } from 'xml-js';
 
 // Types
 type TableEmployeesColumns = 'firstName' | 'lastName' | 'address' | 'email' | 'phone';
@@ -70,6 +71,19 @@ export default function EmployeesListPage() {
       dir *= -1;
     }
     return dir;
+  }
+
+  const downloadXml = () => {
+    const xml = js2xml(list, { compact: true, spaces: 2 });
+    const blob = new Blob([xml], { type: 'application/xml' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'employees.xml';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
   }
 
   const fetchEmployees = useCallback((first?: string, last?: string) => {
@@ -142,6 +156,14 @@ export default function EmployeesListPage() {
             Search
           </Button>
         </div>
+        <Button
+          size='medium'
+          variant='contained'
+          disabled={fetching}
+          onClick={downloadXml}
+        >
+          Export
+        </Button>
       </div>
 
 
