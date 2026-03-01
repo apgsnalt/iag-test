@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import {
   Paper,
   Table,
@@ -9,6 +9,8 @@ import {
   TableHead,
   TableRow,
   Typography,
+  TextField,
+  Button,
   styled,
   tableCellClasses,
   tableSortLabelClasses,
@@ -48,6 +50,9 @@ export default function EmployeesListPage() {
   const [list, setList] = useState<EmployeesListQuery[]>([]);
   const [order, setOrder] = useState<Order>('desc');
   const [orderBy, setOrderBy] = useState<keyof Pick<EmployeesListQuery, TableEmployeesColumns>>('firstName');
+  const [fetching, setFetching] = useState<boolean>(false);
+  const [firstName, setFirstName] = useState<string>('');
+  const [lastName, setLastName] = useState<string>('');
 
   const handleRequestSort = (property: TableEmployeesColumns) => {
     // flip sorting order if column is selected again
@@ -67,15 +72,30 @@ export default function EmployeesListPage() {
     return dir;
   }
 
-  useEffect(() => {
-    fetch("/api/employees/list")
-      .then((response) => {
-        return response.json();
-      })
-      .then((data) => {
-        setList(data as EmployeesListQuery[]);
-      });
+  const fetchEmployees = useCallback((first?: string, last?: string) => {
+    setFetching(true)
+    const params = new URLSearchParams();
+    if (first) {
+      params.append("FirstName", first);
+    }
+    if (last) {
+      params.append("LastName", last);
+    }
+    fetch(`/api/employees/list?${params}`)
+    .then((response) => {
+      return response.json();
+    })
+    .then((data) => {
+      setList(data as EmployeesListQuery[]);
+    })
+    .finally(() => {
+      setFetching(false);
+    });
   }, []);
+
+  useEffect(() => {
+    fetchEmployees();
+  }, [ fetchEmployees ]);
 
 
   // Render component
@@ -84,6 +104,46 @@ export default function EmployeesListPage() {
       <Typography variant="h4" sx={{ textAlign: "center", mt: 4, mb: 4 }}>
         Employees
       </Typography>
+
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          margin: '1rem 0',
+        }}
+        >
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'flex-start',
+            gap: '1rem',
+          }}
+        >
+          <TextField
+            size='small'
+            label='Search first name'
+            variant='outlined'
+            value={firstName}
+            onChange={(e) => setFirstName(e.target.value)}
+          />
+          <TextField
+            size='small'
+            label='Search last name'
+            variant='outlined'
+            value={lastName}
+            onChange={(e) => setLastName(e.target.value)}
+          />
+          <Button
+            size='medium'
+            variant='outlined'
+            disabled={fetching}
+            onClick={() => fetchEmployees(firstName, lastName)}
+          >
+            Search
+          </Button>
+        </div>
+      </div>
+
 
       <TableContainer component={Paper}>
         <Table sx={{ minWidth: 650 }} aria-label="Employees table">
